@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RupeeFlow — Monthly Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">₹</div>
+        <div>
+          <h1 class="brand-title">RupeeFlow</h1>
+          <p class="brand-subtitle">Monthly Budget &amp; Date-Wise Expense Tracker</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="month-switcher" aria-label="Select month">
+          <button type="button" id="prevMonthBtn" class="icon-btn" title="Previous month" aria-label="Previous month">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="month-input-wrap">
+            <input type="month" id="monthPicker" aria-label="Active month" />
+            <span id="monthLabel" class="month-label">December 2026</span>
+          </div>
+          <button type="button" id="nextMonthBtn" class="icon-btn" title="Next month" aria-label="Next month">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <button type="button" id="exportCsvBtn" class="btn btn-secondary" title="Export selected month expenses to CSV">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export CSV</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Monthly Budget Overview Section -->
+    <section class="budget-section" aria-label="Monthly budget overview">
+      <div class="summary-grid">
+        <!-- Total Monthly Budget Card -->
+        <article class="stat-card stat-budget">
+          <div class="stat-header">
+            <span class="stat-label">Monthly Budget</span>
+            <button type="button" id="editBudgetBtn" class="chip-btn" aria-expanded="false" aria-controls="budgetFormWrap">
+              Edit Budget
+            </button>
+          </div>
+          <div class="stat-value" id="totalBudgetDisplay">₹0</div>
+          <p class="stat-meta" id="budgetHint">Set your budget for <span id="budgetMonthText">this month</span></p>
+
+          <form id="budgetFormWrap" class="inline-budget-form" hidden>
+            <label for="budgetInput" class="sr-only">Monthly Budget in Rupees</label>
+            <div class="currency-field">
+              <span class="currency-prefix">₹</span>
+              <input
+                type="number"
+                id="budgetInput"
+                min="0"
+                step="any"
+                placeholder="e.g. 15000"
+                required
+              />
+            </div>
+            <div class="inline-form-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              <button type="button" id="cancelBudgetBtn" class="btn btn-ghost btn-sm">Cancel</button>
+            </div>
+          </form>
+        </article>
+
+        <!-- Total Spent Card -->
+        <article class="stat-card stat-spent">
+          <div class="stat-header">
+            <span class="stat-label">Total Spent</span>
+            <span class="stat-badge" id="expenseCountBadge">0 expenses</span>
+          </div>
+          <div class="stat-value" id="totalSpentDisplay">₹0</div>
+          <p class="stat-meta" id="spentMeta">No expenses logged this month</p>
+        </article>
+
+        <!-- Remaining Balance Card -->
+        <article class="stat-card stat-balance" id="balanceCard">
+          <div class="stat-header">
+            <span class="stat-label">Remaining Balance</span>
+            <span class="status-pill" id="budgetStatusPill">On Track</span>
+          </div>
+          <div class="stat-value" id="remainingBalanceDisplay">₹0</div>
+          <p class="stat-meta" id="balanceMeta">Available to spend this month</p>
+        </article>
+
+        <!-- Budget Used % Card -->
+        <article class="stat-card stat-percent">
+          <div class="stat-header">
+            <span class="stat-label">Budget Used</span>
+            <span class="percent-text" id="budgetPercentDisplay">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetProgressBarWrap">
+            <div class="progress-fill" id="budgetProgressFill" style="width: 0%"></div>
+          </div>
+          <p class="stat-meta" id="percentMeta">Set a monthly budget to track usage</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Main Dashboard Two-Column Content -->
+    <main class="main-grid">
+      <!-- Left Column: Add Expense Form + Category Breakdown -->
+      <aside class="left-column">
+        <!-- Expense Entry Form Card -->
+        <section class="panel form-panel" aria-labelledby="formHeading">
+          <div class="panel-header">
+            <div>
+              <h2 id="formHeading" class="panel-title">Add Daily Expense</h2>
+              <p class="panel-subtitle" id="formSubtitle">Log a new expense for your selected month</p>
+            </div>
+            <button type="button" id="cancelEditExpenseBtn" class="btn btn-ghost btn-sm" hidden>Cancel Edit</button>
+          </div>
+
+          <form id="expenseForm" class="expense-form" novalidate>
+            <input type="hidden" id="editingExpenseId" value="" />
+
+            <div class="form-group">
+              <label for="expenseAmount">Expense Amount (₹)</label>
+              <div class="currency-field">
+                <span class="currency-prefix">₹</span>
+                <input
+                  type="number"
+                  id="expenseAmount"
+                  name="amount"
+                  min="0.01"
+                  step="any"
+                  placeholder="e.g. 250"
+                  required
+                />
+              </div>
+              <span class="field-error" id="amountError" aria-live="polite"></span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="expenseCategory">Category</label>
+                <select id="expenseCategory" name="category" required>
+                  <option value="">Select category</option>
+                  <option value="Food">Food</option>
+                  <option value="Transportation">Transportation</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Education">Education</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Bills &amp; Recharge">Bills &amp; Recharge</option>
+                  <option value="Health">Health</option>
+                  <option value="Other">Other</option>
+                </select>
+                <span class="field-error" id="categoryError" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="expenseDate">Expense Date</label>
+                <input type="date" id="expenseDate" name="date" required />
+                <span class="field-error" id="dateError" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="expenseDescription">Description</label>
+              <input
+                type="text"
+                id="expenseDescription"
+                name="description"
+                maxlength="80"
+                placeholder="e.g. Lunch, Bus fare, T-shirt"
+                required
+              />
+              <span class="field-error" id="descriptionError" aria-live="polite"></span>
+            </div>
+
+            <button type="submit" id="submitExpenseBtn" class="btn btn-primary btn-block">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span id="submitBtnText">Add Expense</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Category Spending Breakdown -->
+        <section class="panel breakdown-panel" aria-labelledby="breakdownHeading">
+          <div class="panel-header">
+            <div>
+              <h2 id="breakdownHeading" class="panel-title">Spending by Category</h2>
+              <p class="panel-subtitle">Where your money goes this month</p>
+            </div>
+          </div>
+          <div id="categoryBreakdownList" class="breakdown-list">
+            <p class="empty-mini">Add expenses to see category distribution.</p>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Column: Date-Wise Expense History Table -->
+      <section class="panel history-panel" aria-labelledby="historyHeading">
+        <div class="panel-header history-header">
+          <div>
+            <h2 id="historyHeading" class="panel-title">Date-Wise Expense History</h2>
+            <p class="panel-subtitle" id="historySubtitle">Showing newest expenses first</p>
+          </div>
+
+          <div class="history-actions">
+            <button type="button" id="loadSampleBtn" class="btn btn-ghost btn-sm" title="Add sample entries to explore">
+              Load Sample Data
+            </button>
+            <button type="button" id="clearMonthBtn" class="btn btn-danger-ghost btn-sm" hidden>
+              Clear Month
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Sort Bar -->
+        <div class="table-toolbar">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="searchInput" placeholder="Search description..." aria-label="Search expenses by description" />
+          </div>
+
+          <div class="filter-group">
+            <select id="filterCategory" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+              <option value="Food">Food</option>
+              <option value="Transportation">Transportation</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Education">Education</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Bills &amp; Recharge">Bills &amp; Recharge</option>
+              <option value="Health">Health</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <select id="sortOrder" aria-label="Sort expenses">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="highest">Highest Amount</option>
+              <option value="lowest">Lowest Amount</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Table Wrapper -->
+        <div class="table-wrap">
+          <table class="expense-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th class="text-right">Amount</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody"></tbody>
+          </table>
+
+          <div id="emptyState" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">🧾</div>
+            <h3 id="emptyStateTitle">No expenses recorded yet</h3>
+            <p id="emptyStateDesc">Add your first daily expense using the form on the left, or load sample data to try it out.</p>
+          </div>
+        </div>
+
+        <footer class="table-footer" id="tableFooter" hidden>
+          <span id="filteredSummary">Showing 0 expenses</span>
+          <strong id="filteredTotal">Total: ₹0</strong>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
